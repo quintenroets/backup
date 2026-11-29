@@ -59,7 +59,6 @@ class Config(SerializationMixin):
     syncs: list[SyncEntry]
     cache: Path = assets_directory / "cache"
     ignores: Ignores = field(default_factory=Ignores)
-    max_backup_size: int = int(50e6)
     rclone: RcloneConfig = field(default_factory=RcloneConfig)
 
 

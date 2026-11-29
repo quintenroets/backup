@@ -83,7 +83,6 @@ class Help:
     action: str = "The action to do"
     confirm: str = "Ask confirmation before pushing and pulling"
     sub_check: str = "only check subpath of current working directory"
-    cache_only: str = "pull from local cache without syncing from remote"
 
 
 @dataclass
@@ -91,4 +90,3 @@ class Options:
     action: Annotated[Action, typer.Argument(help=Help.action)] = Action.push
     confirm: Annotated[bool, typer.Option(help=Help.confirm)] = True
     sub_check: Annotated[bool, typer.Option(help=Help.sub_check)] = False
-    cache_only: Annotated[bool, typer.Option(help=Help.cache_only)] = False

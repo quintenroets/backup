@@ -22,7 +22,7 @@ def run(config: Config, options: Options | None = None) -> list[Path]:
     root = Path.cwd() if options.sub_check else Path("/")
     backups = list(parse_config(config, root))
     reverse = options.action == Action.pull
-    if reverse and not options.cache_only:
+    if reverse:
         for backup in backups:
             sync_cache(backup)
     plans = create_plans(backups, reverse=reverse)

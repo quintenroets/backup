@@ -26,7 +26,7 @@ def run(config: Config, options: Options | None = None) -> list[Path]:
         for backup in backups:
             sync_cache(backup)
     plans = create_plans(backups, reverse=reverse)
-    confirmed = not options.confirm_push or any(confirm(plans, reverse=reverse))
+    confirmed = not options.confirm or any(confirm(plans, reverse=reverse))
     return list(apply(plans, reverse=reverse)) if confirmed else []
 
 

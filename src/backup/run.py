@@ -46,11 +46,9 @@ def create_plans(backups: list[Backup], *, reverse: bool) -> list[Plan]:
     plans: list[Plan] = [(backup, {}) for backup in backups]
     scans = ((plan, path) for plan in plans for path in scan_cache(plan[0]))
     for (backup, changes), path in cli.track_progress(scans, "Checking", "Files"):
-        source = backup.source / path
-        mtimes = int((backup.cache / path).mtime), int(source.mtime)
+        mtimes = int((backup.cache / path).mtime), int((backup.source / path).mtime)
         old, new = mtimes[::-1] if reverse else mtimes
-        max_size = backup.config.max_backup_size
-        if old != new and (source.size <= max_size or path.suffix == ".zip"):
+        if old != new:
             changes[path] = "-" if not new else "*" if old else "+"
     return [(backup, changes) for backup, changes in plans if changes]
 

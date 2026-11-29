@@ -45,7 +45,6 @@ def test_push(config: Config, *, sub_check: bool) -> None:
     config.syncs[0].includes = [{"nested": ["included"]}, "version-__VERSION__"]
     config.syncs[0].excludes = [directory + "excluded"]
     config.ignores = Ignores(names=["ignored-name.txt"], patterns=["*.ignored"])
-    config.max_backup_size = 0
     with chdir(source / directory), cli.console.capture() as capture:
         assert sorted(run(config, options)) == sorted(source / path for path in changes)
         assert not run(config, options)
@@ -59,13 +58,11 @@ def test_push(config: Config, *, sub_check: bool) -> None:
 def create_files(config: Config, directory: str, *, sub_check: bool) -> dict[str, str]:
     files = {
         directory + "added.txt": "+",
-        directory + "too-big.zip": "+",
         directory + "modified.txt": "*",
         directory + "deleted.txt": "-",
         "version-10/latest.txt": None if sub_check else "+",
         "version-9/outdated.txt": None,
         "nested/not-included.txt": None,
-        directory + "too-big.txt": None,
         directory + "ignored-name.txt": None,
         directory + "pattern.ignored": None,
         directory + "excluded/0.txt": None,
@@ -77,8 +74,6 @@ def create_files(config: Config, directory: str, *, sub_check: bool) -> dict[str
         if symbol in ("*", "-"):
             for root in config.cache, config.dest:
                 (root / path).touch(mtime=1)
-    for name in "too-big.zip", "too-big.txt":
-        (Path.HOME / directory / name).text = "content"
     (Path.HOME / "version-9").touch(mtime=1)
     return {path: symbol for path, symbol in files.items() if symbol}
 

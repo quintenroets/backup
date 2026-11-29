@@ -15,9 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "dirhash >=0.5.0, <1",
     "package-dev-tools >=0.8.11, <1",
-    "package-dev-utils >=0.1.6, <1",
 ]
 
 [project.urls]

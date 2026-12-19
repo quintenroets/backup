@@ -43,7 +43,7 @@ def test_push(config: Config, *, sub_check: bool) -> None:
     changes = create_files(config, directory, sub_check=sub_check)
     options = Options(sub_check=sub_check)
     config.syncs[0].includes = [{"nested": ["included"]}, "version-__VERSION__"]
-    config.syncs[0].excludes = [directory + "excluded"]
+    config.syncs[0].excludes = [directory + "exclu*"]
     config.ignores = Ignores(names=["ignored-name.txt"], patterns=["/*.ignored"])
     with chdir(source / directory), cli.console.capture() as capture:
         assert sorted(run(config, options)) == sorted(source / path for path in changes)

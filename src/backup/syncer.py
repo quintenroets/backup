@@ -31,12 +31,6 @@ class Syncer:
     def sync(self, **kwargs: Unpack[RunOptions]) -> Process:
         return self.run("sync", "--create-empty-src-dirs", "--progress", **kwargs)
 
-    def list_mtimes(self) -> Iterator[dict[str, str]]:
-        args = "lsf", "-R", "--files-only", "--format=pt", "--time-format=unix"
-        for directory in (self.source, self.dest):
-            output = self.run_rclone(*args, directory, capture_output=True).stdout
-            yield dict(line.rsplit(";", 1) for line in output.splitlines())
-
     def run(self, verb: str, *args: object, **kwargs: Unpack[RunOptions]) -> Process:
         return self.run_rclone(verb, self.source, self.dest, *args, **kwargs)
 

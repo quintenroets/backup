@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     import typer
 
 Entries = list[str | dict[str, "Entries"] | Any]
+Rules = dict[str, bool]
 
 
 @dataclass
@@ -42,7 +43,6 @@ class Config(SerializationMixin):
     source: Path
     dest: Path
     syncs: list[SyncEntry]
-    cache: Path = Path.script_assets / "backup" / "cache"
     ignores: Ignores = field(default_factory=Ignores)
     rclone: RcloneConfig = field(default_factory=RcloneConfig)
 
@@ -51,8 +51,7 @@ class Config(SerializationMixin):
 class Backup:
     source: Path
     dest: Path
-    cache: Path
-    rules: dict[Path, bool]
+    rules: Rules
     config: Config
 
 

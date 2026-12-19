@@ -1,20 +1,24 @@
 from __future__ import annotations
 
+import fnmatch
+import os
 import sys
-from functools import partial
+from contextlib import suppress
 from typing import TYPE_CHECKING
 
 import cli
 from superpathlib import Path
 
-from .models import Action, Options
+from .models import Action, Ignores, Options
 from .parser import parse_config
 from .syncer import Syncer
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from .models import Backup, Config, Ignores, Plan
+    from .models import Backup, Config, Plan
+
+    Entry = Path | os.DirEntry[str]
 
 
 def run(config: Config, options: Options | None = None) -> list[Path]:
@@ -44,7 +48,7 @@ def sync_cache(backup: Backup) -> None:
 
 def create_plans(backups: list[Backup], *, reverse: bool) -> list[Plan]:
     plans: list[Plan] = [(backup, {}) for backup in backups]
-    scans = ((plan, path) for plan in plans for path in scan_cache(plan[0]))
+    scans = ((plan, path) for plan in plans for path in scan_backup(plan[0]))
     for (backup, changes), path in cli.track_progress(scans, "Checking", "Files"):
         mtimes = int((backup.cache / path).mtime), int((backup.source / path).mtime)
         old, new = mtimes[::-1] if reverse else mtimes
@@ -53,20 +57,26 @@ def create_plans(backups: list[Backup], *, reverse: bool) -> list[Plan]:
     return [(backup, changes) for backup, changes in plans if changes]
 
 
-def scan_cache(backup: Backup) -> Iterator[Path]:
-    visited: set[Path] = set()
-    exclude_source = partial(is_excluded, backup.config.ignores, visited)
-    sides = (backup.source, exclude_source), (backup.cache, visited.__contains__)
-    for rule in backup.rules:
-        if rule.include:
-            for root, exclude in sides:
-                for path in (root / rule.path).find(Path.is_file, exclude=exclude):
-                    yield path.relative_to(root)
-        visited.update(root / rule.path for root, _ in sides)
+def scan_backup(backup: Backup) -> Iterator[Path]:
+    sides = (backup.source, backup.config.ignores), (backup.cache, Ignores())
+    for root, ignores in sides:
+        rule_paths = {str(root / rule.path) for rule in backup.rules}
+        for include in (root / rule.path for rule in backup.rules if rule.include):
+            for path in find_files(include, ignores, rule_paths):
+                yield Path(path).relative_to(root)
 
 
-def is_excluded(ignores: Ignores, visited: set[Path], path: Path) -> bool:
-    return path in visited or (path / ".git").exists() or ignores.matches(path)
+def find_files(entry: Entry, ignores: Ignores, rule_paths: set[str]) -> Iterator[str]:
+    path = os.fspath(entry)
+    pattern_matches = (fnmatch.fnmatch(path, pattern) for pattern in ignores.patterns)
+    if not (entry.name in ignores.names or any(pattern_matches)):
+        if entry.is_file():
+            yield path
+        elif entry.is_dir() and not os.path.exists(f"{path}/.git"):  # noqa: PTH110
+            with suppress(PermissionError), os.scandir(path) as children:
+                for child in children:
+                    if not (child.is_symlink() or child.path in rule_paths):
+                        yield from find_files(child, ignores, rule_paths)
 
 
 def apply(plans: list[Plan], *, reverse: bool) -> Iterator[Path]:

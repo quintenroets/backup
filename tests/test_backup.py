@@ -44,12 +44,12 @@ def test_push(config: Config, *, sub_check: bool) -> None:
     options = Options(sub_check=sub_check)
     config.syncs[0].includes = [{"nested": ["included"]}, "version-__VERSION__"]
     config.syncs[0].excludes = [directory + "excluded"]
-    config.ignores = Ignores(names=["ignored-name.txt"], patterns=["*.ignored"])
+    config.ignores = Ignores(names=["ignored-name.txt"], patterns=["/*.ignored"])
     with chdir(source / directory), cli.console.capture() as capture:
         assert sorted(run(config, options)) == sorted(source / path for path in changes)
         assert not run(config, options)
-    pushed = [config.dest / path for path, symbol in changes.items() if symbol != "-"]
-    assert sorted(config.dest.find(Path.is_file)) == sorted(pushed)
+    pushed = {config.dest / path for path, symbol in changes.items() if symbol != "-"}
+    assert {path for path in config.dest.rglob("*") if path.is_file()} == pushed
     output = Text.from_ansi(capture.get()).plain
     for path, symbol in changes.items():
         assert re.search(rf"{re.escape(symbol)} \S*{Path(path).name}", output)
@@ -75,6 +75,7 @@ def create_files(config: Config, directory: str, *, sub_check: bool) -> dict[str
             for root in config.cache, config.dest:
                 (root / path).touch(mtime=1)
     (Path.HOME / "version-9").touch(mtime=1)
+    (Path.HOME / directory / "link.txt").symlink_to("added.txt")
     return {path: symbol for path, symbol in files.items() if symbol}
 
 

@@ -90,7 +90,7 @@ def test_pull(config: Config) -> None:
 
 def test_hidden_changes() -> None:
     changes = {Path(f"{number}.txt"): "+" for number in range(1001)}
-    backup = Backup(Path(), Path(), Path(), [], Config(Path(), Path(), []))
+    backup = Backup(Path(), Path(), Path(), {}, Config(Path(), Path(), []))
     with patch.object(cli.console, "print", autospec=True):
         print_changes((backup, changes), show_diff=False, reverse=False)
 

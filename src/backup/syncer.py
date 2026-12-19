@@ -10,7 +10,7 @@ import cli
 from package_utils.secrets_ import load_secret
 from superpathlib import Path
 
-from .models import PathRule, RcloneConfig
+from .models import RcloneConfig
 
 if TYPE_CHECKING:
     import subprocess
@@ -26,7 +26,7 @@ class Syncer:
     source: Path
     dest: Path
     config: RcloneConfig = field(default_factory=RcloneConfig)
-    rules: list[PathRule] = field(default_factory=list)
+    rules: dict[Path, bool] = field(default_factory=dict)
 
     def sync(self, **kwargs: Unpack[RunOptions]) -> Process:
         return self.run("sync", "--create-empty-src-dirs", "--progress", **kwargs)
@@ -41,8 +41,7 @@ class Syncer:
         return self.run_rclone(verb, self.source, self.dest, *args, **kwargs)
 
     def run_rclone(self, *args: object, **kwargs: Unpack[RunOptions]) -> Process:
-        filters = (line for rule in self.rules for line in create_filters(rule))
-        options = kwargs | {"input": "\n".join(filters), "env": load_rclone_env()}
+        options = kwargs | {"input": "\n".join(self.filters), "env": load_rclone_env()}
         return cli.run(*self.generate_command(*args), **options)
 
     def generate_command(self, *args: object) -> Iterator[object]:
@@ -54,12 +53,18 @@ class Syncer:
             yield f"--{name.replace('_', '-')}={value}"
 
     @property
+    def filters(self) -> Iterator[str]:
+        for path in sorted(self.rules, key=lambda path: -len(path.parts)):
+            sign = "+" if self.rules[path] else "-"
+            pattern = re.escape(str(path)) if path.parts else "**"
+            yield from (f"{sign} /{pattern}", f"{sign} /{pattern}/**")
+
+    @property
     def reversed(self) -> Self:
         return replace(self, source=self.dest, dest=self.source)
 
     def with_paths(self, paths: Iterable[Path]) -> Self:
-        includes = [PathRule(path, include=True) for path in paths]
-        return replace(self, rules=[*includes, PathRule(Path(), include=False)])
+        return replace(self, rules={Path(): False} | dict.fromkeys(paths, True))
 
 
 def create_syncer(path: Path) -> Syncer:
@@ -74,12 +79,6 @@ def create_syncer(path: Path) -> Syncer:
 @cache
 def resolve_remote() -> str:
     return cli.capture_output_lines("rclone listremotes", env=load_rclone_env())[0]
-
-
-def create_filters(rule: PathRule) -> tuple[str, str]:
-    sign = "+" if rule.include else "-"
-    path = re.escape(str(rule.path)) if rule.path.parts else "**"
-    return f"{sign} /{path}", f"{sign} /{path}/**"
 
 
 @cache

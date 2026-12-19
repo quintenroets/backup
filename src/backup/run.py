@@ -60,9 +60,9 @@ def create_plans(backups: list[Backup], *, reverse: bool) -> list[Plan]:
 def scan_backup(backup: Backup) -> Iterator[Path]:
     sides = (backup.source, backup.config.ignores), (backup.cache, Ignores())
     for root, ignores in sides:
-        rule_paths = {str(root / rule.path) for rule in backup.rules}
-        for include in (root / rule.path for rule in backup.rules if rule.include):
-            for path in find_files(include, ignores, rule_paths):
+        rule_paths = {str(root / path) for path in backup.rules}
+        for start in (root / path for path, include in backup.rules.items() if include):
+            for path in find_files(start, ignores, rule_paths):
                 yield Path(path).relative_to(root)
 
 

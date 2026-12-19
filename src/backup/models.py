@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import fnmatch
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Any
@@ -20,11 +19,6 @@ Entries = list[str | dict[str, "Entries"] | Any]
 class Ignores:
     names: list[str] = field(default_factory=list)
     patterns: list[str] = field(default_factory=list)
-
-    def matches(self, path: Path) -> bool:
-        return path.name in self.names or any(
-            fnmatch.fnmatch(str(path), pattern) for pattern in self.patterns
-        )
 
 
 @dataclass

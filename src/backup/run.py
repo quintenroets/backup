@@ -10,7 +10,7 @@ import cli
 from superpathlib import Path
 
 from .models import Action, Ignores, Options
-from .parser import parse_config
+from .rules import create_backups
 from .syncer import Syncer
 
 if TYPE_CHECKING:
@@ -23,8 +23,7 @@ if TYPE_CHECKING:
 
 def run(config: Config, options: Options | None = None) -> list[Path]:
     options = options or Options()
-    root = Path.cwd() if options.sub_check else Path("/")
-    backups = list(parse_config(config, root))
+    backups = list(create_backups(config, sub_check=options.sub_check))
     reverse = options.action == Action.pull
     if reverse:
         for backup in backups:

@@ -10,8 +10,6 @@ from superpathlib import Path
 if TYPE_CHECKING:
     import typer
 
-assets_directory = Path.script_assets / "backup"
-
 Entries = list[str | dict[str, "Entries"] | Any]
 
 
@@ -25,8 +23,7 @@ class Ignores:
 class SyncEntry:
     source: Path = field(default_factory=Path)
     dest: Path = field(default_factory=Path)
-    includes: Entries = field(default_factory=list)
-    excludes: Entries = field(default_factory=list)
+    paths: Entries = field(default_factory=list)
 
 
 @dataclass
@@ -45,7 +42,7 @@ class Config(SerializationMixin):
     source: Path
     dest: Path
     syncs: list[SyncEntry]
-    cache: Path = assets_directory / "cache"
+    cache: Path = Path.script_assets / "backup" / "cache"
     ignores: Ignores = field(default_factory=Ignores)
     rclone: RcloneConfig = field(default_factory=RcloneConfig)
 

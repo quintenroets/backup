@@ -12,11 +12,7 @@ def create_backups(config: Config, *, sub_check: bool) -> Iterator[Backup]:
         source = config.source / sync.source
         source = Path.HOME if source == Path("/HOME") else source
         root = source if source.is_relative_to(backup_root) else backup_root
-        absolute_rules = {
-            path: include
-            for include, entries in ((False, sync.excludes), (True, sync.includes))
-            for path in flatten(entries, source, source)
-        }
+        absolute_rules = dict(flatten(sync.paths, source, source))
         rules = dict(make_relative(absolute_rules | {config.cache: False}, root))
         if root.exists() and any(rules.values()):
             path = sync.dest / root.relative_to(source)
@@ -31,12 +27,13 @@ def make_relative(rules: dict[Path, bool], root: Path) -> Iterator[tuple[Path, b
     yield Path(), next(inherited, False)
 
 
-def flatten(entries: Entries, source: Path, parent: Path) -> Iterator[Path]:
-    mappings = (rule if isinstance(rule, dict) else {rule: ()} for rule in entries)
+def flatten(paths: Entries, source: Path, parent: Path) -> Iterator[tuple[Path, bool]]:
+    mappings = (rule if isinstance(rule, dict) else {rule: ()} for rule in paths)
     for rule, content in (item for mapping in mappings for item in mapping.items()):
-        for match in find_matches(rule, parent):
+        include = not rule.startswith("^")
+        for match in find_matches(rule.removeprefix("^"), parent):
             path = source / match.resolve().relative_to(source.resolve())
-            yield from flatten(content, source, path) if content else (path,)
+            yield from flatten(content, source, path) if content else ((path, include),)
 
 
 def find_matches(pattern: str, parent: Path) -> Iterator[Path]:

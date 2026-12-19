@@ -8,6 +8,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "package-utils[dataclasses] >=0.9.2, <1",
+    "orjson >=3.13.0, <4",
     "powercli >=0.5.0, <1",
     "rich >=15.0.0, <16",
     "superpathlib >=2.2.0, <3",

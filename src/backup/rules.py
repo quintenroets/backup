@@ -12,19 +12,18 @@ def create_backups(config: Config, *, sub_check: bool) -> Iterator[Backup]:
         source = config.source / sync.source
         source = Path.HOME if source == Path("/HOME") else source
         root = source if source.is_relative_to(backup_root) else backup_root
-        absolute_rules = dict(flatten(sync.paths, source, source))
-        rules = dict(make_relative(absolute_rules | {config.cache: False}, root))
+        rules = dict(restrict(dict(flatten(sync.paths, source, source)), root))
         if root.exists() and any(rules.values()):
-            path = sync.dest / root.relative_to(source)
-            yield Backup(root, config.dest / path, config.cache / path, rules, config)
+            dest = config.dest / sync.dest / root.relative_to(source)
+            yield Backup(root, dest, rules, config)
 
 
-def make_relative(rules: dict[Path, bool], root: Path) -> Iterator[tuple[Path, bool]]:
+def restrict(rules: dict[Path, bool], root: Path) -> Iterator[tuple[str, bool]]:
     for path, include in rules.items():
         if root in path.parents:
-            yield path.relative_to(root), include
+            yield str(path), include
     inherited = (rules[path] for path in (root, *root.parents) if path in rules)
-    yield Path(), next(inherited, False)
+    yield str(root), next(inherited, False)
 
 
 def flatten(paths: Entries, source: Path, parent: Path) -> Iterator[tuple[Path, bool]]:

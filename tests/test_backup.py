@@ -12,7 +12,7 @@ from superpathlib import Path
 
 from backup import Action, Config, Options, SyncEntry, create_syncer, run
 from backup.display import print_changes
-from backup.models import Backup, Ignores
+from backup.models import Backup
 
 
 @pytest.fixture
@@ -40,7 +40,7 @@ def test_push(config: Config, *, sub_check: bool) -> None:
     directory = "nested/included/sub/"
     excluded = f"^{directory}exclu*"
     config.syncs[0].paths = [{"nested": ["included"]}, "version-__VERSION__", excluded]
-    config.ignores = Ignores(names=["ignored-name.txt"], patterns=["/*.ignored"])
+    config.ignored_names = ["ignored-name.txt", "*.ignored"]
     changes = create_files(config, directory, sub_check=sub_check)
     options = Options(sub_check=sub_check)
     with chdir(source / directory), cli.console.capture() as capture:
@@ -64,7 +64,6 @@ def create_files(config: Config, directory: str, *, sub_check: bool) -> dict[str
         directory + "ignored-name.txt": None,
         directory + "pattern.ignored": None,
         directory + "excluded/0.txt": None,
-        directory + "git-repository/.git/config": None,
     }
     for path in [path for path, symbol in files.items() if symbol in ("*", "-")]:
         (Path.HOME / path).touch(mtime=1)
@@ -83,7 +82,7 @@ def test_pull(config: Config) -> None:
     (Path.HOME / "deleted-on-both-sides.txt").touch()
     (Path.HOME / "ignored.txt").touch()
     run(config, Options(confirm=False))
-    config.ignores = Ignores(names=["ignored.txt"])
+    config.ignored_names = ["ignored.txt"]
     (config.dest / "deleted-on-both-sides.txt").unlink()
     (Path.HOME / "deleted-on-both-sides.txt").unlink()
     (config.dest / "added.txt").touch()

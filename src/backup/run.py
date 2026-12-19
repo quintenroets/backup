@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import fnmatch
 import os
+import re
 import sys
-from contextlib import suppress
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -60,20 +60,18 @@ def find_changes(backup: Backup, mtimes: Mtimes, *, reverse: bool) -> Iterator[C
 
 def scan_local(backup: Backup) -> Iterator[tuple[str, int]]:
     rules = backup.rules
-    ignores = backup.config.ignores
+    names = backup.config.ignored_names
+    ignored = re.compile("|".join(fnmatch.translate(name) for name in names))
     roots = (Path(path) for path, include in rules.items() if include)
     entries: list[Path | os.DirEntry[str]] = list(roots)
     while entries:
         entry = entries.pop()
-        path = os.fspath(entry)
-        matches = (fnmatch.fnmatch(path, pattern) for pattern in ignores.patterns)
-        if not (entry.name in ignores.names or any(matches)):
+        if not ignored.fullmatch(entry.name):
             if entry.is_file():
-                yield path, int(entry.stat().st_mtime)
-            elif entry.is_dir() and not os.path.exists(f"{path}/.git"):  # noqa: PTH110
-                with suppress(PermissionError), os.scandir(path) as children:
-                    kept = (child for child in children if not child.is_symlink())
-                    entries.extend(child for child in kept if child.path not in rules)
+                yield os.fspath(entry), int(entry.stat().st_mtime)
+            elif entry.is_dir():
+                kept = (child for child in os.scandir(entry) if not child.is_symlink())
+                entries.extend(child for child in kept if child.path not in rules)
 
 
 def scan_remote(backup: Backup) -> Mtimes:

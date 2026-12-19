@@ -15,12 +15,6 @@ Rules = dict[str, bool]
 
 
 @dataclass
-class Ignores:
-    names: list[str] = field(default_factory=list)
-    patterns: list[str] = field(default_factory=list)
-
-
-@dataclass
 class SyncEntry:
     source: Path = field(default_factory=Path)
     dest: Path = field(default_factory=Path)
@@ -43,7 +37,7 @@ class Config(SerializationMixin):
     source: Path
     dest: Path
     syncs: list[SyncEntry]
-    ignores: Ignores = field(default_factory=Ignores)
+    ignored_names: list[str] = field(default_factory=list)
     rclone: RcloneConfig = field(default_factory=RcloneConfig)
 
 

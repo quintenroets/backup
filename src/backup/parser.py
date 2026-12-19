@@ -1,35 +1,33 @@
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from operator import attrgetter
 
 from superpathlib import Path
 
-from .models import Backup, Config, Entries, PathRule
+from .models import Backup, Config, Entries
 
 
 def parse_config(config: Config, backup_root: Path) -> Iterator[Backup]:
-    cache_rule = PathRule(config.cache, include=False)
     for sync in config.syncs:
         source = config.source / sync.source
         source = Path.HOME if source == Path("/HOME") else source
         root = source if source.is_relative_to(backup_root) else backup_root
-        absolute_rules = (
-            PathRule(resolve_pattern(pattern, source), include)
-            for include, entries in ((True, sync.includes), (False, sync.excludes))
+        absolute_rules = {
+            resolve_pattern(pattern, source): include
+            for include, entries in ((False, sync.excludes), (True, sync.includes))
             for pattern in flatten(entries)
-        )
-        rules = list(make_relative([cache_rule, *absolute_rules], root))
-        if root.exists() and any(rule.include for rule in rules):
+        }
+        rules = dict(make_relative(absolute_rules | {config.cache: False}, root))
+        if root.exists() and any(rules.values()):
             path = sync.dest / root.relative_to(source)
             yield Backup(root, config.dest / path, config.cache / path, rules, config)
 
 
-def make_relative(rules: Iterable[PathRule], root: Path) -> Iterator[PathRule]:
-    ordered = sorted(rules, key=lambda rule: -len(rule.path.parts))
-    for rule in ordered:
-        if root in rule.path.parents:
-            yield PathRule(rule.path.relative_to(root), rule.include)
-    inherited = (rule.include for rule in ordered if root.is_relative_to(rule.path))
-    yield PathRule(Path(), include=next(inherited, False))
+def make_relative(rules: dict[Path, bool], root: Path) -> Iterator[tuple[Path, bool]]:
+    for path, include in rules.items():
+        if root in path.parents:
+            yield path.relative_to(root), include
+    inherited = (rules[path] for path in (root, *root.parents) if path in rules)
+    yield Path(), next(inherited, False)
 
 
 def flatten(entries: Entries) -> Iterator[Path]:

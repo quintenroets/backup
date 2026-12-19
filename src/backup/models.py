@@ -22,12 +22,6 @@ class Ignores:
 
 
 @dataclass
-class PathRule:
-    path: Path
-    include: bool
-
-
-@dataclass
 class SyncEntry:
     source: Path = field(default_factory=Path)
     dest: Path = field(default_factory=Path)
@@ -61,7 +55,7 @@ class Backup:
     source: Path
     dest: Path
     cache: Path
-    rules: list[PathRule]
+    rules: dict[Path, bool]
     config: Config
 
 

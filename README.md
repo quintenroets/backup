@@ -16,11 +16,11 @@ from pathlib import Path
 
 import backup
 
-syncs = [backup.SyncEntry(includes=[".ssh", ".config/git"], excludes=["*.log"])]
+syncs = [backup.SyncEntry(paths=[".ssh", ".config/git", "^.ssh/known_hosts"])]
 dest = Path("remote:backup")  # rclone remote or local path
 config = backup.Config(source=Path.home(), dest=dest, syncs=syncs)
 
-backup.run(config)  # back up changed files under each include
+backup.run(config)  # back up changed files under each path
 ```
 
 ## Installation

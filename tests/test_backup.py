@@ -32,7 +32,7 @@ def config() -> Iterator[Config]:
         patch("backup.syncer.load_secret", autospec=True, return_value="secret"),
         patch("sys.stdin.isatty", autospec=True, return_value=True),
     ):
-        yield Config(Path("/HOME"), dest, [SyncEntry(includes=[""])], cache)
+        yield Config(Path("/HOME"), dest, [SyncEntry(paths=[""])], cache)
 
 
 @pytest.mark.parametrize("sub_check", [False, True])
@@ -42,8 +42,8 @@ def test_push(config: Config, *, sub_check: bool) -> None:
     config.cache = source / directory / "cache"
     changes = create_files(config, directory, sub_check=sub_check)
     options = Options(sub_check=sub_check)
-    config.syncs[0].includes = [{"nested": ["included"]}, "version-__VERSION__"]
-    config.syncs[0].excludes = [directory + "exclu*"]
+    excluded = f"^{directory}exclu*"
+    config.syncs[0].paths = [{"nested": ["included"]}, "version-__VERSION__", excluded]
     config.ignores = Ignores(names=["ignored-name.txt"], patterns=["/*.ignored"])
     with chdir(source / directory), cli.console.capture() as capture:
         assert sorted(run(config, options)) == sorted(source / path for path in changes)
